@@ -72,6 +72,22 @@ void main() {
     expect(deleted, isEmpty);
   });
 
+  testWidgets('deleting the last chat reads as empty, not as a failed search', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      sessions: [_summary('a')],
+      onDelete: (_) async {},
+    );
+    await _openMenu(tester, 'a');
+    await tester.tap(find.text('Delete').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('No chats yet.'), findsOneWidget);
+    expect(find.text('Clear search'), findsNothing);
+  });
+
   testWidgets('delete commits once the undo window passes', (tester) async {
     final deleted = <String>[];
     await _pump(

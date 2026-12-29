@@ -13,6 +13,8 @@
   nothing else is decided.
 - `PortalAiRuntime.refreshBackend`, called by `PortalAiAppKit` after a prefs
   sync, so a provider chosen in another app takes effect without a restart.
+- `AiChatHistoryList`: deleting the last chat shows the empty state, not "No
+  chats match that".
 
 ## 0.4.1
 
