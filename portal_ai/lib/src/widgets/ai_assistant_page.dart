@@ -86,6 +86,7 @@ class AiAssistantPage extends StatefulWidget {
     this.maxPromptLength,
     this.onNewIncognito,
     this.quickAccess = const [],
+    this.historyFooter,
     this.incognito = false,
     this.onLeaveIncognito,
     this.appMark,
@@ -165,6 +166,12 @@ class AiAssistantPage extends StatefulWidget {
   /// the host's; they render as the icon row above the thread list, the same
   /// row the Start screen's panel shows, so both open one sidebar.
   final List<AiChatQuickAccess> quickAccess;
+
+  /// The thread panel's footer on a full page, for a host that opens the same
+  /// panel elsewhere with a footer of its own (who is signed in, Settings).
+  /// Handed the panel's `close`, to call before navigating. Null draws the
+  /// [onSettings] row.
+  final Widget Function(VoidCallback close)? historyFooter;
 
   /// This thread is never kept: nothing is saved to the [store], no earlier
   /// thread is resumed, and the page says so with a frame round its edge and
@@ -410,10 +417,10 @@ class _AiAssistantPageState extends State<AiAssistantPage> {
   final _sessions = <AiChatSessionSummary>[];
   String? _sessionId;
 
-  /// Threads this page has already asked the model to name, and threads the
-  /// user has named. Both keep [_autoTitle] from overwriting a good title.
+  /// Threads this page has already asked the model to name, so a call that came
+  /// back empty is not repeated on every turn. What keeps [_autoTitle] off a
+  /// good title is the title itself, see [_defaultTitle].
   final _autoTitled = <String>{};
-  final _renamed = <String>{};
 
   /// Which prompts the deck shows, and what swaps them. Seeded from the app's
   /// own list so two visits do not open on the same three cards, topped up
@@ -619,14 +626,11 @@ class _AiAssistantPageState extends State<AiAssistantPage> {
     final now = DateTime.now();
     final id = _sessionId ??= now.microsecondsSinceEpoch.toString();
     final existing = store.load(id);
-    final first = _turns.first.content.trim();
     try {
       await store.save(
         AiChatSession(
           id: id,
-          title:
-              existing?.title ??
-              (first.length <= 48 ? first : '${first.substring(0, 45)}...'),
+          title: existing?.title ?? _defaultTitle(_turns),
           createdAt: existing?.createdAt ?? now,
           updatedAt: now,
           turns: List.of(_turns),
@@ -648,22 +652,34 @@ class _AiAssistantPageState extends State<AiAssistantPage> {
     unawaited(_autoTitle(id));
   }
 
+  /// What a thread is called until someone names it: its first message, cut to
+  /// fit a row.
+  static String _defaultTitle(List<AiChatTurn> turns) {
+    final first = turns.first.content.trim();
+    return first.length <= 48 ? first : '${first.substring(0, 45)}...';
+  }
+
   /// Threads titled from the first message all read alike ("Can you help me
-  /// wi..."), so the model names one once there is an exchange to name. Once
-  /// only, and never over a title the user typed -- [_renameSession] marks
-  /// those so this leaves them alone.
+  /// wi..."), so the model names one once there is an exchange to name.
+  ///
+  /// Only ever over [_defaultTitle]. Any other title was given by somebody: the
+  /// user, on this page or another one, the host, or this method last time.
+  /// Reading that off the stored title rather than remembering renames here is
+  /// what makes it hold after the page is closed and the thread reopened.
   Future<void> _autoTitle(String id) async {
     final runtime = widget.runtime;
     final store = widget.store;
     if (runtime == null || store == null) return;
-    if (_autoTitled.contains(id) || _renamed.contains(id)) return;
+    if (_autoTitled.contains(id)) return;
     final session = store.load(id);
     if (session == null || session.turns.length < 2) return;
+    if (session.title != _defaultTitle(session.turns)) return;
     _autoTitled.add(id);
     final title = await runtime.suggestTitle(session.turns);
-    if (title.isEmpty || _renamed.contains(id)) return;
+    if (title.isEmpty) return;
     final latest = store.load(id);
-    if (latest == null) return;
+    // Renamed while the model was thinking: that name stands.
+    if (latest == null || latest.title != session.title) return;
     await store.save(latest.copyWith(title: title));
     if (mounted) setState(_reloadSessions);
   }
@@ -672,7 +688,6 @@ class _AiAssistantPageState extends State<AiAssistantPage> {
     final store = widget.store;
     final session = store?.load(id);
     if (store == null || session == null) return;
-    _renamed.add(id);
     await store.save(session.copyWith(title: title));
     if (mounted) setState(_reloadSessions);
   }
@@ -828,8 +843,9 @@ class _AiAssistantPageState extends State<AiAssistantPage> {
         context: context,
         sessions: _sessions,
         selectedId: _sessionId,
+        // No subtitleFor: a row previews its last reply, as it does in every
+        // other place this panel or its list is opened from.
         labels: widget.labels,
-        subtitleFor: (s) => '${s.turnCount} ${widget.labels.messages}',
         quickAccess: (close) => [
           for (final q in widget.quickAccess)
             AiChatQuickAccess(
@@ -841,22 +857,24 @@ class _AiAssistantPageState extends State<AiAssistantPage> {
               },
             ),
         ],
-        footer: widget.onSettings == null
-            ? null
-            : (close) => SafeArea(
-                top: false,
-                child: PortalListItem(
-                  leading: PortalListLeading.icon(Icons.tune_rounded),
-                  title: widget.labels.aiSettings,
-                  onTap: () {
-                    // Close first: settings pushes a route, and leaving the
-                    // panel open behind it means coming back to a drawer
-                    // nobody asked to reopen.
-                    close();
-                    widget.onSettings!();
-                  },
-                ),
-              ),
+        footer:
+            widget.historyFooter ??
+            (widget.onSettings == null
+                ? null
+                : (close) => SafeArea(
+                    top: false,
+                    child: PortalListItem(
+                      leading: PortalListLeading.icon(Icons.tune_rounded),
+                      title: widget.labels.aiSettings,
+                      onTap: () {
+                        // Close first: settings pushes a route, and leaving the
+                        // panel open behind it means coming back to a drawer
+                        // nobody asked to reopen.
+                        close();
+                        widget.onSettings!();
+                      },
+                    ),
+                  )),
         onSelect: (id) => id == null ? _newChat() : _loadSession(id),
         onRename: _renameSession,
         onSetPinned: _setPinned,
