@@ -55,7 +55,7 @@ void main() {
     expect(applyHandler(tester), isNotNull);
 
     // Back to what is stored: nothing to apply.
-    await tester.tap(find.text(labels.routingServerFirst));
+    await tester.tap(find.text(labels.routingProviderFirst));
     await tester.pump();
     expect(applyHandler(tester), isNull);
   });
@@ -81,7 +81,7 @@ void main() {
     await tester.tapAt(const Offset(10, 10));
     await tester.pumpAndSettle();
 
-    expect(store.routingMode, AiRoutingMode.serverFirst);
+    expect(store.routingMode, AiRoutingMode.providerFirst);
     expect(applied, isNull);
   });
 

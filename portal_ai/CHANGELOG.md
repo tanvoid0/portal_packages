@@ -13,6 +13,11 @@
   nothing else is decided.
 - `PortalAiRuntime.refreshBackend`, called by `PortalAiAppKit` after a prefs
   sync, so a provider chosen in another app takes effect without a restart.
+- **Behaviour change:** routing defaults to the new
+  `AiRoutingMode.providerFirst`. A provider picked in settings now answers, and
+  the server takes over when it can't; before, the server answered and the pick
+  was only its backup. A saved "Server first" is kept.
+- `FallbackCompletionClient`: `fallBackOnAnyError` and `canReachPrimary`.
 - `AiChatHistoryList`: deleting the last chat shows the empty state, not "No
   chats match that".
 

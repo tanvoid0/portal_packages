@@ -160,6 +160,50 @@ void main() {
       expect(fallback.completeCalls, 0);
     });
 
+    test('with fallBackOnAnyError a refusal falls back too', () async {
+      final client = FallbackCompletionClient(
+        primary: _FakeClient(
+          completeError: const AiCompletionException('Ollama error (404)'),
+          streamError: const AiCompletionException('Ollama error (404)'),
+        ),
+        fallback: _FakeClient(answer: 'cloud', streamChunks: ['cloud']),
+        fallBackOnAnyError: true,
+      );
+
+      expect(
+        await client.complete(systemPrompt: 'sys', userPrompt: 'hi'),
+        'cloud',
+      );
+      expect(
+        await client
+            .completeStream(systemPrompt: 'sys', userPrompt: 'hi')
+            .toList(),
+        ['cloud'],
+      );
+      expect(client.lastAnsweredBy, AiAnsweredBy.fallback);
+    });
+
+    test('an unreachable primary is skipped, not waited on', () async {
+      final primary = _FakeClient(streamChunks: ['late']);
+      final client = FallbackCompletionClient(
+        primary: primary,
+        fallback: _FakeClient(answer: 'cloud', streamChunks: ['cloud']),
+        canReachPrimary: () async => false,
+      );
+
+      expect(
+        await client.complete(systemPrompt: 'sys', userPrompt: 'hi'),
+        'cloud',
+      );
+      expect(
+        await client
+            .completeStream(systemPrompt: 'sys', userPrompt: 'hi')
+            .toList(),
+        ['cloud'],
+      );
+      expect(primary.completeCalls + primary.streamCalls, 0);
+    });
+
     test('primary answering sets lastAnsweredBy to primary', () async {
       final client = FallbackCompletionClient(
         primary: _FakeClient(answer: 'from primary'),

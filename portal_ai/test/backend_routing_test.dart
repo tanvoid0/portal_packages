@@ -29,7 +29,7 @@ void main() {
   });
 
   test('a stored local provider is what the assistant starts on', () async {
-    // Routing defaults to server-first, which would wrap this in a
+    // Routing defaults to provider-first, which would wrap this in a
     // FallbackCompletionClient (covered in fallback_completion_client_test.dart
     // and the "routing" group below) -- local-only isolates the older claim
     // this test makes: a stored provider is read and built at all.
@@ -48,13 +48,33 @@ void main() {
 
   group('routing', () {
     test(
-      'server-first wraps a configured local backend rather than replacing it',
+      'a picked provider answers first, with the server behind it',
       () async {
         final runtime = PortalAiRuntime.create(
           post: noPost,
           store: await storeWith({
             'test_selected_backend_id': AiBackendKind.ollama.id,
             'test_ollama_model': 'gemma4',
+          }),
+        );
+
+        final client = runtime.client as FallbackCompletionClient;
+        expect(client.primary, isA<OllamaCompletionClient>());
+        expect(client.fallback, isA<ServerCompletionClient>());
+        // What the badge says before the first reply matches the setting.
+        expect(runtime.activeBackendKind, AiBackendKind.ollama);
+      },
+    );
+
+    test(
+      'a saved server-first keeps the server in front of the local backend',
+      () async {
+        final runtime = PortalAiRuntime.create(
+          post: noPost,
+          store: await storeWith({
+            'test_selected_backend_id': AiBackendKind.ollama.id,
+            'test_ollama_model': 'gemma4',
+            'test_routing_mode': AiRoutingMode.serverFirst.id,
           }),
         );
 
@@ -155,7 +175,7 @@ void main() {
     'switching provider in settings re-points the running assistant',
     () async {
       // applyBackend routes through the same store-wide resolution create()
-      // uses, so with the default server-first routing and a server
+      // uses, so with the default provider-first routing and a server
       // transport present, picking a local backend wraps it rather than
       // replacing the server outright -- covered by the routing group above.
       // Local-only isolates this test's actual claim: a switch in settings
@@ -187,7 +207,7 @@ void main() {
   );
 
   test(
-    'applyBackend respects server-first routing, not just the stored kind',
+    'applyBackend respects the routing mode, not just the stored kind',
     () async {
       final store = await storeWith({});
       final runtime = PortalAiRuntime.create(post: noPost, store: store);
@@ -202,7 +222,7 @@ void main() {
 
       expect(runtime.client, isA<FallbackCompletionClient>());
       expect(
-        (runtime.client as FallbackCompletionClient).fallback,
+        (runtime.client as FallbackCompletionClient).primary,
         isA<SystemAiCompletionClient>(),
       );
     },

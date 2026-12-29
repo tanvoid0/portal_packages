@@ -13,8 +13,9 @@ enum AiAnsweredBy { primary, fallback }
 /// when [primary] could not be *reached* -- a 4xx (bad key, quota) is the
 /// primary answering "no" and is surfaced, not retried elsewhere.
 ///
-/// Built for server-first routing: `primary` is the Portal server, `fallback`
-/// the user's local backend, but nothing here assumes that direction.
+/// Used in both directions. Server-first routing puts the Portal server in
+/// [primary] and the user's own provider in [fallback]. Provider-first is the
+/// reverse, and sets [fallBackOnAnyError] and [canReachPrimary].
 class FallbackCompletionClient
     with AiCompletionStatsSource
     implements AiCompletionClient {
@@ -22,6 +23,8 @@ class FallbackCompletionClient
     required this.primary,
     required this.fallback,
     this.onFallback,
+    this.fallBackOnAnyError = false,
+    this.canReachPrimary,
   });
 
   final AiCompletionClient primary;
@@ -30,6 +33,25 @@ class FallbackCompletionClient
   /// Called with the transport error just before falling back, so a caller
   /// can log or surface "switched to local" without inspecting exceptions.
   final void Function(Object error)? onFallback;
+
+  /// Falls back on every failure, a refusal included. For a [primary] the user
+  /// set up themselves, where a missing model or a rejected key is one more
+  /// way it cannot answer.
+  final bool fallBackOnAnyError;
+
+  /// Asked before each call; false goes straight to [fallback]. For a
+  /// [primary] with no connect timeout of its own, such as a model on a home
+  /// PC that is switched off, which would hold every message until the OS
+  /// gives up.
+  final Future<bool> Function()? canReachPrimary;
+
+  bool _shouldFallBack(Object error) =>
+      fallBackOnAnyError || isTransportFailure(error);
+
+  Future<void> _checkPrimary() async {
+    if (await canReachPrimary?.call() ?? true) return;
+    throw const AiCompletionException('The chosen provider is unreachable');
+  }
 
   /// Which client answered the most recent call. Null before the first one.
   AiAnsweredBy? lastAnsweredBy;
@@ -48,6 +70,7 @@ class FallbackCompletionClient
     bool jsonMode = false,
   }) async {
     try {
+      await _checkPrimary();
       final text = await primary.complete(
         systemPrompt: systemPrompt,
         userPrompt: userPrompt,
@@ -58,7 +81,7 @@ class FallbackCompletionClient
       lastStats = aiStatsOf(primary);
       return text;
     } catch (e) {
-      if (!isTransportFailure(e)) rethrow;
+      if (!_shouldFallBack(e)) rethrow;
       onFallback?.call(e);
     }
 
@@ -81,6 +104,7 @@ class FallbackCompletionClient
   }) async* {
     var yielded = false;
     try {
+      await _checkPrimary();
       await for (final chunk in primary.completeStream(
         systemPrompt: systemPrompt,
         userPrompt: userPrompt,
@@ -95,7 +119,7 @@ class FallbackCompletionClient
     } catch (e) {
       // A failure once tokens are already on screen is surfaced, not
       // papered over with a second answer mid-reply.
-      if (yielded || !isTransportFailure(e)) rethrow;
+      if (yielded || !_shouldFallBack(e)) rethrow;
       onFallback?.call(e);
     }
 

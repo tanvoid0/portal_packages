@@ -208,7 +208,7 @@ void main() {
         hasServer: true,
         onChanged: (option) => fired.add(option.kind),
       );
-      expect(find.text(labels.routingServerFirst), findsOneWidget);
+      expect(find.text(labels.routingProviderFirst), findsOneWidget);
 
       await tester.tap(find.text(labels.routingRow));
       await tester.pumpAndSettle();

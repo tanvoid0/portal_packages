@@ -151,7 +151,7 @@ void main() {
     final client = runtime.client;
     expect(client, isA<FallbackCompletionClient>());
     expect(
-      ((client as FallbackCompletionClient).fallback as OllamaCompletionClient)
+      ((client as FallbackCompletionClient).primary as OllamaCompletionClient)
           .model,
       'gemma4',
     );

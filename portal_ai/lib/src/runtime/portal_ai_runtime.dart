@@ -182,6 +182,21 @@ class PortalAiRuntime {
                     'server.',
               )
             : (client: local, hint: null),
+      AiRoutingMode.providerFirst =>
+        local == null
+            ? (client: server, hint: null)
+            : (
+                client: FallbackCompletionClient(
+                  primary: local,
+                  fallback: server,
+                  fallBackOnAnyError: true,
+                  canReachPrimary: switch (local) {
+                    final OpenAiCompatibleCompletionClient c => c.isReachable,
+                    _ => local.isAvailable,
+                  },
+                ),
+                hint: null,
+              ),
       // A local backend not being usable yet is not an error here -- the
       // server is a working assistant on its own, same as before fallback
       // routing existed.
@@ -278,7 +293,7 @@ class PortalAiRuntime {
   ///
   /// Routes through [_clientForStored] -- the same resolution `create` uses
   /// at boot -- rather than building [option]'s client directly, so a switch
-  /// made here still respects [AiBackendStore.routingMode] (server-first
+  /// made here still respects [AiBackendStore.routingMode] (provider-first
   /// wraps it in a [FallbackCompletionClient] same as it would have at boot).
   void applyBackend(AiBackendOption option) {
     if (!option.supportsInAppInference) return;

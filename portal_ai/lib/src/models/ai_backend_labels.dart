@@ -38,6 +38,10 @@ class AiBackendLabels {
     this.openAiTestFail = 'Not reachable',
     this.openAiApiKeySaveFailed = 'Could not save the API key',
     this.routingTitle = 'Routing',
+    this.routingProviderFirst = 'Your pick first',
+    this.routingProviderFirstDescription =
+        'The provider you picked answers; the server takes over when it '
+        "can't.",
     this.routingServerFirst = 'Server first',
     this.routingServerFirstDescription =
         'Try the server; fall back to your local backend if it is '
@@ -134,6 +138,8 @@ class AiBackendLabels {
   final String openAiTestFail;
   final String openAiApiKeySaveFailed;
   final String routingTitle;
+  final String routingProviderFirst;
+  final String routingProviderFirstDescription;
   final String routingServerFirst;
   final String routingServerFirstDescription;
   final String routingLocalOnly;
@@ -273,12 +279,14 @@ class AiBackendLabels {
 
   /// One-line description for a routing [mode], next to its control.
   String routingDescriptionFor(AiRoutingMode mode) => switch (mode) {
+    AiRoutingMode.providerFirst => routingProviderFirstDescription,
     AiRoutingMode.serverFirst => routingServerFirstDescription,
     AiRoutingMode.localOnly => routingLocalOnlyDescription,
     AiRoutingMode.serverOnly => routingServerOnlyDescription,
   };
 
   String routingLabelFor(AiRoutingMode mode) => switch (mode) {
+    AiRoutingMode.providerFirst => routingProviderFirst,
     AiRoutingMode.serverFirst => routingServerFirst,
     AiRoutingMode.localOnly => routingLocalOnly,
     AiRoutingMode.serverOnly => routingServerOnly,

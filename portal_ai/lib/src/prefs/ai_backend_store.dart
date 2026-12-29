@@ -75,7 +75,7 @@ class AiBackendStore {
 
   AiRoutingMode get routingMode =>
       AiRoutingModeIds.fromId(_prefs.getString(_routingModeKey)) ??
-      AiRoutingMode.serverFirst;
+      AiRoutingMode.providerFirst;
 
   Future<void> setRoutingMode(AiRoutingMode mode) =>
       _prefs.setString(_routingModeKey, mode.id);
