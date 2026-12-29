@@ -1177,8 +1177,6 @@ class PortalListItem extends StatelessWidget {
               ),
             ),
           ),
-        if (below != null)
-          Padding(padding: EdgeInsets.only(top: sp.sm - 2), child: below),
       ],
     );
 
@@ -1419,8 +1417,20 @@ class PortalListItem extends StatelessWidget {
 
     // The row's label already says the text; a control beside it keeps its own
     // node, so the text must not read twice.
-    final textSlot =
+    final spokenText =
         keepsSemantics ? ExcludeSemantics(child: textColumn) : textColumn;
+    // [below] is not in the label, so it keeps its own nodes: a Run button
+    // there was out of a screen reader's reach.
+    final textSlot = below == null
+        ? spokenText
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              spokenText,
+              Padding(padding: EdgeInsets.only(top: sp.sm - 2), child: below),
+            ],
+          );
     final accessorySlot = accessory == null
         ? null
         : Opacity(

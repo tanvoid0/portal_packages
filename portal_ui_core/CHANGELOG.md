@@ -1,5 +1,7 @@
 ## Unreleased
 
+- `PortalListItem.below` keeps its own semantics on a row with a switch or
+  buttons, so a button there can be reached by a screen reader.
 - `PortalConfirmDialog` gains an optional third action: `otherLabel` / `onOther`
   render an error-styled escape beside Cancel/Confirm (the "Discard" way out of a
   dialog whose Confirm keeps the state, e.g. Resume / Discard / Cancel). `onConfirm`

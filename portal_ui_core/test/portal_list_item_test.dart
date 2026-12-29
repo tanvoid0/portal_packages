@@ -27,6 +27,26 @@ void main() {
     expect(on, isTrue);
   });
 
+  testWidgets('a button below the text keeps its own node beside a switch',
+      (t) async {
+    final handle = t.ensureSemantics();
+    await t.pumpWidget(host(PortalListItem(
+      title: 'Morning brief',
+      trailing: PortalListAccessory.switchControl(
+        checked: true,
+        onChanged: (_) {},
+      ),
+      edit: PortalListIconAction(
+        icon: Icons.edit,
+        tooltip: 'Edit',
+        onPressed: () {},
+      ),
+      below: TextButton(onPressed: () {}, child: const Text('Run')),
+    )));
+    expect(find.bySemanticsLabel('Run'), findsOneWidget);
+    handle.dispose();
+  });
+
   testWidgets('dividers sit between rows only, inset to the text column',
       (t) async {
     await t.pumpWidget(host(PortalListSection(
