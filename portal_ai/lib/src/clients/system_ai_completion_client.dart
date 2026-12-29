@@ -42,7 +42,7 @@ class SystemAiCompletionClient implements AiCompletionClient {
     AiSamplerConfig sampler = const AiSamplerConfig(),
   }) {
     return PortalAiPlatform.generateStream(
-      prompt: _prompt(systemPrompt, userPrompt, jsonMode: false),
+      prompt: _prompt(systemPrompt, userPrompt, jsonMode: true),
       temperature: sampler.temperature,
       topK: sampler.topK,
     );

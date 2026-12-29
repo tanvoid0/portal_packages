@@ -93,8 +93,8 @@ void main() {
       expect(store.ollamaModel, 'gemma3');
     });
 
-    test('routing mode round-trips and defaults to serverFirst', () async {
-      expect(store.routingMode, AiRoutingMode.serverFirst);
+    test('routing mode round-trips and defaults to providerFirst', () async {
+      expect(store.routingMode, AiRoutingMode.providerFirst);
 
       await store.setRoutingMode(AiRoutingMode.localOnly);
       expect(store.routingMode, AiRoutingMode.localOnly);

@@ -56,6 +56,19 @@ class OpenAiCompatibleCompletionClient
     }
   }
 
+  /// Whether anything answers at [baseUrl]. Unlike [isAvailable], a refusal
+  /// counts: some endpoints that chat perfectly well do not serve `/models`.
+  Future<bool> isReachable() async {
+    try {
+      await _client
+          .get(Uri.parse('$baseUrl/models'), headers: _headers)
+          .timeout(const Duration(seconds: 3));
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   Map<String, dynamic> _body({
     required String systemPrompt,
     required String userPrompt,
@@ -139,7 +152,7 @@ class OpenAiCompatibleCompletionClient
         systemPrompt: systemPrompt,
         userPrompt: userPrompt,
         sampler: sampler,
-        jsonMode: false,
+        jsonMode: true,
         stream: true,
       ),
     );

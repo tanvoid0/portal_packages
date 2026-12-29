@@ -11,6 +11,11 @@ abstract class AiCompletionClient {
     bool jsonMode = false,
   });
 
+  /// The same completion as it is written.
+  ///
+  /// Always JSON mode: the agent loop is what streams, and it parses the
+  /// finished reply. A client that leaves this out answers in prose on the
+  /// first call of a run and in JSON on every later one.
   Stream<String> completeStream({
     required String systemPrompt,
     required String userPrompt,

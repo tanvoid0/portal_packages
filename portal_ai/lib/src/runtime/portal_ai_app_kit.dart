@@ -59,6 +59,7 @@ class PortalAiAppKit {
   AiBackendStore? _backendStore;
   AiPrefsSyncService? _aiPrefsSync;
   PrefsAiChatStore? _chatStore;
+  PortalAiRuntime? _runtime;
 
   /// The thread store [init] opened. Null before it has run.
   PrefsAiChatStore? get chatStore => _chatStore;
@@ -75,7 +76,9 @@ class PortalAiAppKit {
   /// changed [backendStore] some other way.
   Future<void> markPrefsChanged() async {
     final sync = _aiPrefsSync;
-    if (sync != null) await sync.markChanged();
+    if (sync == null) return;
+    await sync.markChanged();
+    _runtime?.refreshBackend();
   }
 
   /// Opens the backend store, starts the account-wide prefs sync, opens this
@@ -97,9 +100,8 @@ class PortalAiAppKit {
     _backendStore = store;
     final sync = AiPrefsSyncService(store: store, get: get, put: put);
     _aiPrefsSync = sync;
-    unawaited(sync.sync());
     _chatStore = await PrefsAiChatStore.open(chatStoreKey);
-    return PortalAiRuntime.create(
+    final runtime = PortalAiRuntime.create(
       store: store,
       post: post,
       postStream: postStream,
@@ -110,6 +112,9 @@ class PortalAiAppKit {
       personas: personas,
       clientFactory: clientFactory,
     );
+    _runtime = runtime;
+    unawaited(sync.sync().then((_) => runtime.refreshBackend()));
+    return runtime;
   }
 
   /// The AI group for this app's settings page. `onChanged` re-points
@@ -140,8 +145,7 @@ class PortalAiAppKit {
       onModels: onModels,
       onChanged: (option) {
         runtime.applyBackend(option);
-        final sync = _aiPrefsSync;
-        if (sync != null) unawaited(sync.markChanged());
+        unawaited(markPrefsChanged());
       },
     );
   }

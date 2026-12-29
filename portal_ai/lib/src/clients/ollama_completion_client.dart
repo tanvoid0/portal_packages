@@ -115,6 +115,7 @@ class OllamaCompletionClient
         'top_p': sampler.topP,
         if (sampler.topK != null) 'top_k': sampler.topK,
       },
+      'format': 'json',
     };
 
     final request = http.Request(

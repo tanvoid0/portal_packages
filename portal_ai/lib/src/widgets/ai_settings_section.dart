@@ -592,6 +592,8 @@ class _RoutingModeControl extends StatelessWidget {
           ],
           index: AiRoutingMode.values.indexOf(mode),
           semanticLabel: labels.routingTitle,
+          // Four modes do not fit a phone's width as equal shares.
+          scrollable: true,
           onChanged: (i) => onChanged(AiRoutingMode.values[i]),
         ),
         const SizedBox(height: 4),

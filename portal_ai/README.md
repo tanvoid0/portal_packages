@@ -62,14 +62,15 @@ wins:
   the wrong choice for a store app, where anyone can run up your bill. For
   a store app, use the server transport: the key never leaves your backend.
 
-### Routing: server first, local when it can't
+### Routing: your pick first, the server when it can't
 
 When a server transport is present, `AiRoutingMode` (a control in the
 settings section, persisted per app) decides:
 
 | mode | behaviour |
 |---|---|
-| `serverFirst` (default) | try the server; on a transport failure — offline, DNS, timeout, 5xx — answer with the local backend the user configured, and mark the reply as answered locally. A 4xx (auth, quota) is surfaced, never hidden behind a fallback. |
+| `providerFirst` (default) | the provider the user picked answers. If it is unreachable or fails before replying, for any reason, the server answers instead. |
+| `serverFirst` | try the server; on a transport failure — offline, DNS, timeout, 5xx — answer with the local backend the user configured, and mark the reply as answered locally. A 4xx (auth, quota) is surfaced, never hidden behind a fallback. |
 | `localOnly` | never touch the server. Privacy, airplane mode, or a user who just prefers their own model. |
 | `serverOnly` | the pre-0.2 behaviour. |
 

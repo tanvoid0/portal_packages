@@ -83,6 +83,7 @@ class GeminiCompletionClient
         temperature: sampler.temperature,
         topP: sampler.topP,
         topK: sampler.topK,
+        responseMimeType: 'application/json',
       ),
       systemInstruction: Content.system(systemPrompt),
     );

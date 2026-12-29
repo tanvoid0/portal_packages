@@ -49,7 +49,9 @@ Future<void> showAiHistoryPanel({
               width: math.min(340, MediaQuery.sizeOf(dialogContext).width * 0.86),
               child: StatefulBuilder(
                 // Rename/pin/delete keep the panel open, so it rebuilds from
-                // the host's (mutated or re-read) session list.
+                // the host's session list -- the same List each time, so the
+                // host refills it in place. A delete in its undo window is
+                // committed as the list is disposed, hence the mounted checks.
                 builder: (dialogContext, setDialogState) => AiChatHistoryList(
                   sessions: sessions,
                   selectedId: selectedId,
@@ -68,19 +70,19 @@ Future<void> showAiHistoryPanel({
                       ? null
                       : (id, title) async {
                           await onRename(id, title);
-                          setDialogState(() {});
+                          if (dialogContext.mounted) setDialogState(() {});
                         },
                   onSetPinned: onSetPinned == null
                       ? null
                       : (id, pinned) async {
                           await onSetPinned(id, pinned);
-                          setDialogState(() {});
+                          if (dialogContext.mounted) setDialogState(() {});
                         },
                   onDelete: onDelete == null
                       ? null
                       : (id) async {
                           await onDelete(id);
-                          setDialogState(() {});
+                          if (dialogContext.mounted) setDialogState(() {});
                         },
                   quickAccess: quickAccess?.call(close) ?? const [],
                   footer: footer?.call(close),

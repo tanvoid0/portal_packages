@@ -166,6 +166,63 @@ void main() {
     expect(find.text('milk and eggs'), findsNothing);
   });
 
+  // Naming a thread is one more reply off the script, after the answer.
+  Future<PrefsAiChatStore> sendInto(
+    WidgetTester tester, {
+    required String title,
+  }) async {
+    final store = await freshStore();
+    final at = DateTime(2026, 10, 1);
+    await store.save(
+      AiChatSession(
+        id: 's1',
+        title: title,
+        createdAt: at,
+        updatedAt: at,
+        turns: [
+          AiChatTurn(role: 'user', content: 'can you help me', at: at),
+          AiChatTurn(role: 'assistant', content: 'sure', at: at),
+        ],
+      ),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildPortalTheme(brightness: Brightness.light),
+        home: Scaffold(
+          body: AiAssistantPage(
+            store: store,
+            initialSessionId: 's1',
+            runtime: PortalAiRuntime(
+              client: _ScriptedClient([
+                '{"final":"ok"}',
+                '{"title":"Model name"}',
+              ]),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.enterText(find.byType(TextField), 'one more thing');
+    await tester.testTextInput.receiveAction(TextInputAction.send);
+    await tester.pumpAndSettle();
+    expect(store.load('s1')!.turns, hasLength(4));
+    return store;
+  }
+
+  testWidgets('a thread renamed earlier keeps its name when reopened', (
+    tester,
+  ) async {
+    final store = await sendInto(tester, title: 'My own name');
+    expect(store.load('s1')!.title, 'My own name');
+  });
+
+  testWidgets('a thread still called by its first message gets a name', (
+    tester,
+  ) async {
+    final store = await sendInto(tester, title: 'can you help me');
+    expect(store.load('s1')!.title, 'Model name');
+  });
+
   testWidgets('a failed turn is kept, so a reload still shows the question', (
     tester,
   ) async {

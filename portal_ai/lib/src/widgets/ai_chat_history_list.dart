@@ -301,7 +301,9 @@ class _AiChatHistoryListState extends State<AiChatHistoryList> {
 
   Widget _empty() {
     final labels = widget.labels;
-    if (widget.sessions.isEmpty) {
+    // With no search text, nothing showing means every chat is deleted, though
+    // some may still be in [sessions] until their undo window closes.
+    if (widget.sessions.isEmpty || _query.trim().isEmpty) {
       return PortalEmptyState(
         icon: widget.emptyIllustration == null
             ? PortalIcons.forum_rounded
