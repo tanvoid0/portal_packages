@@ -139,7 +139,7 @@ class OpenAiCompatibleCompletionClient
         systemPrompt: systemPrompt,
         userPrompt: userPrompt,
         sampler: sampler,
-        jsonMode: false,
+        jsonMode: true,
         stream: true,
       ),
     );

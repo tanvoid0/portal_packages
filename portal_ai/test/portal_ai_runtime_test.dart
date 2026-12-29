@@ -1,6 +1,15 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:portal_ai/portal_ai.dart';
 
+const _gymHistory = [
+  AiChatTurn(role: 'user', content: 'plan a workout'),
+  AiChatTurn(
+    role: 'assistant',
+    content: 'Leg day, 45 minutes',
+    payload: {'agent_id': 'gym'},
+  ),
+];
+
 void main() {
   test('defaults to the server transport', () {
     final runtime = PortalAiRuntime.create(post: (_, {body}) async => {});
@@ -166,6 +175,30 @@ void main() {
       expect(await runtime.route('something'), isNull);
     });
 
+    test('a follow-up is classified with the conversation in view', () async {
+      final client = _ScriptedClient(['{"agent":"gym","confidence":0.9}']);
+      final runtime = PortalAiRuntime(client: client, personas: personas);
+      await runtime.route('make it shorter', history: _gymHistory);
+      expect(client.lastPrompt, contains('Leg day, 45 minutes'));
+      expect(client.lastPrompt, contains('make it shorter'));
+      expect(client.lastSystemPrompt, contains('stays with gym'));
+    });
+
+    test('an undecided follow-up stays with who answered last', () async {
+      for (final reply in [
+        '{"agent":"general","confidence":0.2}',
+        '{"agent":"nope","confidence":0.9}',
+        'not json at all',
+      ]) {
+        final runtime = runtimeWith([reply]);
+        expect(
+          (await runtime.route('and that?', history: _gymHistory))?.id,
+          'gym',
+          reason: reply,
+        );
+      }
+    });
+
     test('no personas means nothing to route', () async {
       final runtime = PortalAiRuntime(client: _ScriptedClient(const []));
       expect(await runtime.route('log my workout'), isNull);
@@ -265,6 +298,7 @@ class _ScriptedClient implements AiCompletionClient {
   /// How many completions were asked for, and the last system prompt sent.
   var calls = 0;
   String? lastSystemPrompt;
+  String? lastPrompt;
 
   @override
   Future<bool> isAvailable() async => true;
@@ -278,6 +312,7 @@ class _ScriptedClient implements AiCompletionClient {
   }) async {
     calls++;
     lastSystemPrompt = systemPrompt;
+    lastPrompt = userPrompt;
     return _index < replies.length ? replies[_index++] : replies.last;
   }
 

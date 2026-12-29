@@ -1072,6 +1072,37 @@ void _incognitoTests() {
     expect(find.text("Incognito: this chat isn't saved"), findsNothing);
   });
 
+  testWidgets('a question is saved while its answer is still pending', (
+    t,
+  ) async {
+    final store = _MemoryStore();
+    final gate = Completer<String>();
+    await t.pumpWidget(
+      MaterialApp(
+        theme: buildPortalTheme(brightness: Brightness.light),
+        home: Scaffold(
+          body: AiAssistantPage(
+            runtime: PortalAiRuntime.create(
+              post: (_, {body}) async => {'text': await gate.future},
+            ),
+            store: store,
+            title: 'T',
+          ),
+        ),
+      ),
+    );
+    await t.enterText(find.byType(TextField), 'keep me');
+    await t.testTextInput.receiveAction(TextInputAction.send);
+    await t.pump(const Duration(milliseconds: 50));
+    expect(store.listSummaries().single.title, 'keep me');
+
+    // Leaving before the answer keeps it.
+    await t.pumpWidget(const SizedBox());
+    gate.complete('{"final": "late"}');
+    await t.pumpAndSettle();
+    expect(store.listSummaries(), hasLength(1));
+  });
+
   testWidgets('incognito chip leaves and carries the note', (t) async {
     var left = false;
     await t.pumpWidget(host(_MemoryStore(), leave: () => left = true));

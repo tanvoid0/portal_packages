@@ -285,6 +285,16 @@ class PortalAiRuntime {
     _rebuildFromStore();
   }
 
+  /// Picks up a choice that changed in the store without a pick on this
+  /// screen: the account-wide sync brought one in from another app. Without it
+  /// settings names the synced provider while the old one keeps answering.
+  ///
+  /// A dev override in `.env` still wins, as it does in [create].
+  void refreshBackend() {
+    if (_env[AiDevEnvKeys.ollamaModel]?.trim().isNotEmpty ?? false) return;
+    _rebuildFromStore();
+  }
+
   /// Re-resolves the client from the store as it stands right now.
   ///
   /// [applyBackend] calls this after a specific pick; the AI settings
@@ -417,7 +427,12 @@ class PortalAiRuntime {
   /// With no keyword hit at all one cheap classify call asks the model to
   /// choose from the whole roster and return its confidence. A confidence
   /// below [minConfidence], an unknown id, or any failure returns null so the
-  /// caller falls back to its default. Never throws -- a broken backend must
+  /// caller falls back to its default.
+  ///
+  /// [history] is what makes a follow-up stay put: "make it shorter" says
+  /// nothing about who should answer, so the classifier sees the last few
+  /// turns, and when it cannot decide the persona that answered last keeps the
+  /// thread. Never throws -- a broken backend must
   /// not take the assistant down, same as [suggestPrompts].
   Future<AiPersona?> route(
     String prompt, {
@@ -425,6 +440,10 @@ class PortalAiRuntime {
     double minConfidence = 0.5,
   }) async {
     if (personas.isEmpty) return null;
+    final previous = history.reversed
+        .where((t) => !t.isUser)
+        .map((t) => personaById(t.payload?['agent_id'] as String?))
+        .firstOrNull;
     final lower = prompt.toLowerCase();
     var contenders = personas;
     var best = 0;
@@ -449,8 +468,11 @@ class PortalAiRuntime {
             'Reply with JSON only: '
             '{"agent": "<id>", "confidence": 0.0-1.0}. '
             'Use an id exactly as written above. If none clearly fits, pick '
-            'the most general one with a low confidence.',
-        userPrompt: prompt,
+            'the most general one with a low confidence.'
+            '${previous == null ? '' : ' A follow-up to the conversation '
+                      'stays with ${previous.id}, which answered last, unless '
+                      'it clearly changes subject.'}',
+        userPrompt: _routePrompt(prompt, history),
         jsonMode: true,
       );
       final decoded = extractJsonObject(splitThinking(reply).rest);
@@ -459,13 +481,28 @@ class PortalAiRuntime {
         final num n => n.toDouble(),
         _ => 1.0, // A model that named an agent but no number still chose.
       };
-      if (id is! String || confidence < minConfidence) return null;
+      if (id is! String || confidence < minConfidence) return previous;
       // Only a persona the model was offered: after a tie that is the tied
       // few, and an id outside them is the same unknown id as any other.
-      return contenders.where((p) => p.id == id.trim()).firstOrNull;
+      return contenders.where((p) => p.id == id.trim()).firstOrNull ?? previous;
     } catch (_) {
-      return null;
+      return previous;
     }
+  }
+
+  static String _routePrompt(String prompt, List<AiChatTurn> history) {
+    if (history.isEmpty) return prompt;
+    final recent = history.length > 4
+        ? history.sublist(history.length - 4)
+        : history;
+    String clip(String s) => s.length <= 300 ? s : '${s.substring(0, 300)}...';
+    return [
+      'Earlier in this conversation:',
+      for (final t in recent)
+        '${t.isUser ? 'User' : 'Assistant'}: ${clip(t.content.trim())}',
+      '',
+      'Request to route: $prompt',
+    ].join('\n');
   }
 
   /// Whether [word] is in [text] as a whole word, allowing the endings a

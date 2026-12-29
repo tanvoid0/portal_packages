@@ -1,3 +1,19 @@
+## Unreleased
+
+- Streaming asks for JSON on every backend, as it already did on the server. On
+  Ollama, OpenAI-compatible, Gemini and on-device models a plain reply used to
+  end the run as "Model did not return JSON".
+- `AiAgent`: a prose reply is the answer, broken JSON is asked for again once,
+  tool results are held to `resultsBudget`, and a follow-up can see the rows
+  the last answer drew.
+- `AiAssistantPage` saves a question as it is sent, not once it is answered, so
+  leaving mid-reply keeps it.
+- `PortalAiRuntime.route` uses `history`: a follow-up is routed with the
+  conversation in view and stays with the persona that answered last when
+  nothing else is decided.
+- `PortalAiRuntime.refreshBackend`, called by `PortalAiAppKit` after a prefs
+  sync, so a provider chosen in another app takes effect without a restart.
+
 ## 0.4.1
 
 - Screenshots on the pub.dev page. No code changes.

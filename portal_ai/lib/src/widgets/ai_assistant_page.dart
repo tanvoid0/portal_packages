@@ -620,7 +620,9 @@ class _AiAssistantPageState extends State<AiAssistantPage> {
       ..addAll(store.listSummaries());
   }
 
-  Future<void> _persist() async {
+  /// Saves the thread. [asking] is the save made as a question goes out, before
+  /// there is a reply to name the thread from.
+  Future<void> _persist({bool asking = false}) async {
     final store = widget.store;
     if (store == null || _turns.isEmpty || widget.incognito) return;
     final now = DateTime.now();
@@ -649,7 +651,7 @@ class _AiAssistantPageState extends State<AiAssistantPage> {
       return;
     }
     if (mounted) setState(_reloadSessions);
-    unawaited(_autoTitle(id));
+    if (!asking) unawaited(_autoTitle(id));
   }
 
   /// What a thread is called until someone names it: its first message, cut to
@@ -1214,6 +1216,9 @@ class _AiAssistantPageState extends State<AiAssistantPage> {
         );
       }
     });
+    // Saved before the answer: a reply can wait on an approval for as long as
+    // the user likes, and leaving meanwhile used to lose the question too.
+    if (keeping) unawaited(_persist(asking: true));
     final runtime = widget.runtime!;
     try {
       // Auto (no pin) routes per message when there are personas to route
