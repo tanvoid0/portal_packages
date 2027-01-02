@@ -150,6 +150,35 @@ void main() {
     );
   });
 
+  testWidgets('a fixed clock decides the day groups and the row dates', (
+    tester,
+  ) async {
+    Future<void> pumpAt(DateTime now) => tester.pumpWidget(
+      MaterialApp(
+        theme: buildPortalTheme(brightness: Brightness.light),
+        home: Scaffold(
+          body: AiChatHistoryList(
+            sessions: [_summary('a', updatedAt: DateTime(2026, 9, 28, 9))],
+            onSelect: (_) {},
+            onNewChat: () {},
+            now: () => now,
+          ),
+        ),
+      ),
+    );
+
+    await pumpAt(DateTime(2026, 9, 30));
+    expect(find.text('Previous 7 days'), findsOneWidget);
+
+    await pumpAt(DateTime(2026, 12, 29));
+    expect(find.text('Previous 7 days'), findsNothing);
+    expect(find.text('Sep 28'), findsOneWidget);
+
+    // The year only shows once it is not the current one.
+    await pumpAt(DateTime(2027, 1, 2));
+    expect(find.text('Sep 28, 2026'), findsOneWidget);
+  });
+
   testWidgets('rename reports the typed title', (tester) async {
     final renamed = <String, String>{};
     await _pump(

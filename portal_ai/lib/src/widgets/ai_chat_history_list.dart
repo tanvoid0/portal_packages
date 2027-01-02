@@ -58,7 +58,12 @@ class AiChatHistoryList extends StatefulWidget {
     this.noMatchesMessage,
     this.previous7DaysLabel = 'Previous 7 days',
     this.previous30DaysLabel = 'Previous 30 days',
+    this.now,
   });
+
+  /// The clock behind the day groups and row dates. Defaults to the real one;
+  /// a demo or test passes a fixed time so its render never changes.
+  final DateTime Function()? now;
 
   final List<AiChatSessionSummary> sessions;
   final ValueChanged<String> onSelect;
@@ -352,7 +357,7 @@ class _AiChatHistoryListState extends State<AiChatHistoryList> {
 
   Widget _row(AiChatSessionSummary item) {
     final labels = widget.labels;
-    final f = PortalFormat.of(context);
+    final f = PortalFormat.of(context, now: widget.now);
     final current = item.id == widget.selectedId;
     final actions = [
       if (widget.onRename != null)
@@ -437,10 +442,10 @@ class _AiChatHistoryListState extends State<AiChatHistoryList> {
 
   /// Calendar-day buckets, not elapsed hours -- 23:00 last night is
   /// Yesterday, not "22 hours ago and still Today".
-  static _Group _bucketOf(AiChatSessionSummary item) {
+  _Group _bucketOf(AiChatSessionSummary item) {
     if (item.pinned) return _Group.pinned;
     final at = item.updatedAt;
-    final now = DateTime.now();
+    final now = (widget.now ?? DateTime.now)();
     final days = DateTime(
       now.year,
       now.month,
