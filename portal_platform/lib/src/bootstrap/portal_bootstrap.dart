@@ -60,6 +60,9 @@ class PortalBootstrap {
 
   /// Loads `.env`, initializes [ApiClient], [DeepLinkService], [SessionController],
   /// and stores [config]. Returns whether the user has a valid session.
+  ///
+  /// [attachDeepLinks] is false only in the super app, which routes links
+  /// itself: each module it opens attaches through [initModule].
   static Future<bool> init({
     String envFileName = '.env',
     AppConfig? configOverride,
@@ -68,6 +71,7 @@ class PortalBootstrap {
     bool checkForUpdatesOnLaunch = true,
     GetStorage? deviceSecurityPrefs,
     PortalDeviceSecurityStrings? deviceSecurityStrings,
+    bool attachDeepLinks = true,
   }) async {
     // Once shared bootstrap has run, a later init is a module open: run only
     // the per-module tail so the process-wide singletons (preserved across the
@@ -113,7 +117,11 @@ class PortalBootstrap {
       permanent: true,
     );
     if (checkForUpdatesOnLaunch) _scheduleUpdateCheck();
-    _scheduleDeepLinkAttach();
+    if (attachDeepLinks) {
+      _scheduleDeepLinkAttach();
+    } else {
+      Get.find<DeepLinkService>().skipLaunchLink();
+    }
 
     // PORTAL_FAKE boots signed in with no tokens: the FakeSession above already
     // holds the demo user, so skip the storage probe that would report false.

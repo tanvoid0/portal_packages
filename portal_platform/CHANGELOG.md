@@ -4,6 +4,12 @@
   could only fail: `signIn()` returns no id token there.
 - `portalAppView`: the app's builder now runs below `wrapContent`, so a top
   inset the wrapper consumed is no longer applied a second time.
+- `PortalBootstrap.init(attachDeepLinks: false)`, `DeepLinkService.detach`,
+  `isAttached` and `skipLaunchLink`, for a host that routes links itself: a
+  link that started the host was delivered twice. Overlapping `attach()` calls
+  no longer leave a second listener behind.
+- `PortalAppsSection`: Open starts the app by its package before trying its
+  scheme, which another installed app may answer too.
 
 ## 0.4.0
 

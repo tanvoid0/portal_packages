@@ -161,20 +161,19 @@ class _PortalAppsSectionState extends State<PortalAppsSection>
     }
   }
 
-  /// Scheme first, launch activity second.
+  /// Launch activity first, scheme second.
   ///
-  /// The scheme is the app's own front door and lands on whatever it routes
-  /// `open` to. But it only exists if that app declared the intent filter —
-  /// `portal_launcher` declares none — and `launchUrl` throws rather than
-  /// returning false when nothing handles it. The PackageManager fallback
-  /// needs no cooperation from the other side.
+  /// The package names exactly one app. Its scheme does not: Portal Warp
+  /// answers every app's scheme too, so with both installed Android would ask
+  /// which one to open. The scheme is for where there is no PackageManager.
   Future<void> _open(PortalRelease release) async {
+    if (await PortalInstalledApps.launch(release.slug)) return;
     try {
-      if (await launchUrl(portalAppUri(release.slug))) return;
+      await launchUrl(portalAppUri(release.slug));
     } catch (_) {
-      // Nothing registered for the scheme; the fallback below is the answer.
+      // `launchUrl` throws, rather than returning false, when nothing takes
+      // the link. The row offers Install once the next probe says so.
     }
-    await PortalInstalledApps.launch(release.slug);
   }
 
   PortalAppAction _actionFor(PortalRelease release) =>

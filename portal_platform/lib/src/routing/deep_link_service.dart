@@ -36,15 +36,35 @@ class DeepLinkService extends GetxService {
     return uri;
   }
 
-  @override
-  void onClose() {
+  /// Counts [attach] and [detach] calls, so an attach still waiting for a
+  /// navigator can tell that a later one replaced it.
+  int _attachRun = 0;
+
+  /// Whether later links reach [handleUri]. False until [attach] is done.
+  bool get isAttached => _subscription != null;
+
+  /// Leaves the link the app was launched with to the host. The super app
+  /// reads it itself to pick a module, then seeds it with [seedLaunchLink].
+  void skipLaunchLink() => _initialConsumed = true;
+
+  /// Stops taking links until the next [attach], and ends one in progress. The
+  /// super app calls it on a module switch: this service outlives the module,
+  /// and would resolve the next module's link against the last one's routes.
+  void detach() {
+    _attachRun++;
     unawaited(_subscription?.cancel());
     _subscription = null;
+  }
+
+  @override
+  void onClose() {
+    detach();
     super.onClose();
   }
 
   /// Call once after the first frame (e.g. from the root app widget).
   Future<void> attach() async {
+    final run = ++_attachRun;
     if (!_initialConsumed) {
       _initialConsumed = true;
       final initial = await _appLinks.getInitialLink();
@@ -54,16 +74,18 @@ class DeepLinkService extends GetxService {
       }
     }
 
-    // A link the hub resolved to this module (warm module switch): deliver it
-    // once, after the navigator exists. On a cold launch into this module the
-    // seed equals the initial link just handled, so `handleUri` no-ops on it.
-    final seeded = _takeSeededLaunch();
-    if (seeded != null) {
+    // A link the hub resolved to this module: deliver it once the navigator
+    // exists. Taken only after the wait, so a newer link seeded meanwhile wins
+    // and an attach that was replaced leaves it for the one that replaced it.
+    while (_seededLaunch != null) {
       await _awaitNavigator();
-      await handleUri(seeded);
+      if (run != _attachRun) return;
+      final seeded = _takeSeededLaunch();
+      if (seeded != null) await handleUri(seeded);
     }
 
-    await _subscription?.cancel();
+    if (run != _attachRun) return;
+    unawaited(_subscription?.cancel());
     _subscription = _appLinks.uriLinkStream.listen(
       (uri) => unawaited(handleUri(uri)),
       onError: (Object e, StackTrace st) {
