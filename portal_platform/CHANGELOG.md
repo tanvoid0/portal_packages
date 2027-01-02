@@ -1,3 +1,8 @@
+## Unreleased
+
+- `PortalAuthController.canUseGoogleSignIn` is false on web, where the button
+  could only fail: `signIn()` returns no id token there.
+
 ## 0.4.0
 
 - `portalAppIconFor`: `portal_travel` now maps to `Icons.luggage_outlined`

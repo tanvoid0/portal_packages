@@ -56,7 +56,14 @@ class PortalAuthController extends GetxController {
       _appConfig.demoEmail.trim().isNotEmpty &&
       _appConfig.demoPassword.isNotEmpty;
 
+  /// Shows the Google button on web anyway, for design previews that never
+  /// sign in.
+  static bool previewGoogleSignInOnWeb = false;
+
+  /// Off on web: there `google_sign_in`'s `signIn()` returns no id token, which
+  /// is all the server accepts. Web needs its `renderButton` flow first.
   bool get canUseGoogleSignIn =>
+      (!kIsWeb || previewGoogleSignInOnWeb) &&
       _appConfig.googleSignInServerClientId.trim().isNotEmpty;
 
   GoogleSignIn? _googleSignIn;
