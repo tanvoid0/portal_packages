@@ -19,13 +19,16 @@ class PortalArt extends StatelessWidget {
     this.svg, {
     super.key,
     this.width = 160,
+    this.aspectRatio = 4 / 3,
     this.semanticLabel,
   });
 
   final String svg;
 
-  /// Drawn 4:3, so the height follows.
   final double width;
+
+  /// Spot art is drawn 4:3; a picture of one thing is usually square.
+  final double aspectRatio;
 
   /// Decorative unless set: the copy beside the art says what happened.
   final String? semanticLabel;
@@ -68,7 +71,7 @@ class PortalArt extends StatelessWidget {
     final picture = SvgPicture.string(
       resolve(context, svg),
       width: width,
-      height: width * .75,
+      height: width / aspectRatio,
     );
     return semanticLabel == null
         ? ExcludeSemantics(child: picture)
