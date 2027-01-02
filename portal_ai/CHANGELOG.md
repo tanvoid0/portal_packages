@@ -1,5 +1,7 @@
 ## Unreleased
 
+- `AiChatHistoryList.now`: a demo or test can fix the clock behind the day groups
+  and row dates.
 - Streaming asks for JSON on every backend, as it already did on the server. On
   Ollama, OpenAI-compatible, Gemini and on-device models a plain reply used to
   end the run as "Model did not return JSON".
