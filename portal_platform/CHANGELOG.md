@@ -2,6 +2,8 @@
 
 - `PortalAuthController.canUseGoogleSignIn` is false on web, where the button
   could only fail: `signIn()` returns no id token there.
+- `portalAppView`: the app's builder now runs below `wrapContent`, so a top
+  inset the wrapper consumed is no longer applied a second time.
 
 ## 0.4.0
 

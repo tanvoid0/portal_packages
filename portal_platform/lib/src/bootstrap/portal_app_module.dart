@@ -192,7 +192,12 @@ Widget portalAppView(
             ? module.builder
             : (ctx, child) => wrapContent(
                 ctx,
-                (module.builder ?? portalDefaultAppBuilder)(ctx, child),
+                // Built below the chrome, so a builder that copies the
+                // MediaQuery sees the insets the chrome already consumed.
+                Builder(
+                  builder: (inner) =>
+                      (module.builder ?? portalDefaultAppBuilder)(inner, child),
+                ),
               ),
         // Both apps passed config.debugShowCheckedModeBanner; the config is
         // registered by PortalBootstrap.init in a startup step, so it is
