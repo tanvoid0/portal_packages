@@ -27,6 +27,9 @@ abstract final class PortalFlight {
     // The list may have scrolled the target away; aim at the top edge instead.
     final end = Offset(land.dx, land.dy.clamp(72.0, host.size.height));
 
+    // Now, not in the builder: [from] is often a row that goes away mid-flight.
+    final themed = InheritedTheme.captureAll(from, child);
+
     late final OverlayEntry entry;
     entry = OverlayEntry(
       builder: (_) => _Flight(
@@ -36,7 +39,7 @@ abstract final class PortalFlight {
         onLanded: () => entry
           ..remove()
           ..dispose(),
-        child: InheritedTheme.captureAll(from, child),
+        child: themed,
       ),
     );
     overlay.insert(entry);

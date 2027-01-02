@@ -14,7 +14,7 @@ class PortalCheckDot extends StatefulWidget {
     required this.checked,
     required this.label,
     this.onChanged,
-    this.color,
+    this.checkedColor,
     this.size = 30,
   });
 
@@ -23,7 +23,7 @@ class PortalCheckDot extends StatefulWidget {
   /// What a tap does now, e.g. "Mark bananas as bought". Also the tooltip.
   final String label;
   final ValueChanged<bool>? onChanged;
-  final Color? color;
+  final Color? checkedColor;
   final double size;
 
   @override
@@ -94,7 +94,7 @@ class _PortalCheckDotState extends State<PortalCheckDot>
                 painter: _DotPainter(
                   on: _on.value,
                   burst: _burst.value,
-                  color: widget.color ?? cs.primary,
+                  color: widget.checkedColor ?? cs.primary,
                   tickColor: cs.onPrimary,
                   ringColor: cs.outline,
                   size: widget.size,

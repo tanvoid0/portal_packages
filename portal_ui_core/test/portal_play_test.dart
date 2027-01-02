@@ -87,4 +87,35 @@ void main() {
       expect(1.05 / (lit.computeLuminance() + .05), greaterThanOrEqualTo(4.5));
     }
   });
+
+  testWidgets('a flight survives its row leaving the list', (tester) async {
+    final basket = GlobalKey(), row = GlobalKey();
+    Widget page({required bool listed}) => MaterialApp(
+      home: Column(
+        children: [
+          SizedBox(key: basket, width: 40, height: 40),
+          if (listed) SizedBox(key: row, width: 40, height: 40),
+        ],
+      ),
+    );
+    await tester.pumpWidget(page(listed: true));
+    PortalFlight.launch(
+      row.currentContext!,
+      to: basket,
+      child: const Text('milk', textDirection: TextDirection.ltr),
+    );
+    await tester.pump();
+    // The row goes, then a second throw rebuilds the one still flying.
+    await tester.pumpWidget(page(listed: false));
+    PortalFlight.launch(
+      basket.currentContext!,
+      to: basket,
+      child: const Text('eggs', textDirection: TextDirection.ltr),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(tester.takeException(), isNull);
+    expect(find.text('milk'), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.text('milk'), findsNothing);
+  });
 }
