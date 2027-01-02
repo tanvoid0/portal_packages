@@ -472,6 +472,7 @@ class PortalNavBarTheme extends ThemeExtension<PortalNavBarTheme> {
     this.selectedWellColor,
     this.selectedMarkColor,
     this.boxShadow,
+    this.blurSigma,
   });
 
   /// Bar fill. Defaults to the card tone.
@@ -492,6 +493,10 @@ class PortalNavBarTheme extends ThemeExtension<PortalNavBarTheme> {
   /// Defaults to `tokens.elevation.medium`.
   final List<BoxShadow>? boxShadow;
 
+  /// Frosts what scrolls behind the pill; null keeps it opaque. Pair it with a
+  /// translucent [backgroundColor] and a shell that sets `extendBody`.
+  final double? blurSigma;
+
   static PortalNavBarTheme of(BuildContext context) =>
       Theme.of(context).extension<PortalNavBarTheme>() ??
       const PortalNavBarTheme();
@@ -504,6 +509,7 @@ class PortalNavBarTheme extends ThemeExtension<PortalNavBarTheme> {
     Color? selectedWellColor,
     Color? selectedMarkColor,
     List<BoxShadow>? boxShadow,
+    double? blurSigma,
   }) =>
       PortalNavBarTheme(
         backgroundColor: backgroundColor ?? this.backgroundColor,
@@ -512,6 +518,7 @@ class PortalNavBarTheme extends ThemeExtension<PortalNavBarTheme> {
         selectedWellColor: selectedWellColor ?? this.selectedWellColor,
         selectedMarkColor: selectedMarkColor ?? this.selectedMarkColor,
         boxShadow: boxShadow ?? this.boxShadow,
+        blurSigma: blurSigma ?? this.blurSigma,
       );
 
   @override
@@ -526,6 +533,7 @@ class PortalNavBarTheme extends ThemeExtension<PortalNavBarTheme> {
       selectedMarkColor:
           _lerpColor(selectedMarkColor, other.selectedMarkColor, t),
       boxShadow: t < 0.5 ? boxShadow : other.boxShadow,
+      blurSigma: t < 0.5 ? blurSigma : other.blurSigma,
     );
   }
 }

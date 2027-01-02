@@ -1,5 +1,12 @@
 ## Unreleased
 
+- The play look: `portalPlayTokens` (Funnel Display / Funnel Sans, 28px
+  surfaces, tinted depth) and the parts that move: `PortalAura`,
+  `PortalHeroPanel`, `PortalCheckDot`, `PortalRollingNumber`, `PortalFlight`,
+  `PortalRuler`, `PortalFillTile`, `PortalTimeRail`. All stand still under
+  Reduce Motion. Additive: an app opts in with the tokens.
+- `PortalNavBarTheme.blurSigma` frosts the pill; `PortalArt.aspectRatio`.
+
 - `PortalListItem.below` keeps its own semantics on a row with a switch or
   buttons, so a button there can be reached by a screen reader.
 - `PortalConfirmDialog` gains an optional third action: `otherLabel` / `onOther`

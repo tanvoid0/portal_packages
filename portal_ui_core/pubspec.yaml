@@ -63,3 +63,10 @@ flutter:
           weight: 700
         - asset: assets/fonts/PlusJakartaSans-ExtraBold.ttf
           weight: 800
+    # Variable files: FontWeight drives the wght axis.
+    - family: FunnelDisplay
+      fonts:
+        - asset: assets/fonts/FunnelDisplay.ttf
+    - family: FunnelSans
+      fonts:
+        - asset: assets/fonts/FunnelSans.ttf

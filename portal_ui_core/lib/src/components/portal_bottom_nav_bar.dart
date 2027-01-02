@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
@@ -253,6 +254,18 @@ class PortalBottomNavBar extends StatelessWidget {
                       skin.boxShadow ??
                       tokens.elevation.medium(theme.brightness),
                 ),
+                child: skin.blurSigma == null
+                    ? null
+                    : ClipRRect(
+                        borderRadius: BorderRadius.circular(tokens.radii.full),
+                        child: BackdropFilter(
+                          filter: ImageFilter.blur(
+                            sigmaX: skin.blurSigma!,
+                            sigmaY: skin.blurSigma!,
+                          ),
+                          child: const SizedBox.expand(),
+                        ),
+                      ),
               ),
             ),
             Padding(
